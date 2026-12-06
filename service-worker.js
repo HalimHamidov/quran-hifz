@@ -1,4 +1,4 @@
-const CACHE = 'quran-hifz-shell-v34';
+const CACHE = 'quran-hifz-shell-v35';
 const CORE = ['assets/images/ayat-al-kursi/part-01.webp','assets/images/ayat-al-kursi/part-02.webp','assets/images/ayat-al-kursi/part-03-earth.webp','assets/images/ayat-al-kursi/part-04.webp','assets/images/ayat-al-kursi/part-05.webp','assets/images/ayat-al-kursi/part-06.webp','assets/images/ayat-al-kursi/part-07-symbol.webp','assets/images/ayat-al-kursi/part-08-preservation.webp','assets/images/ayat-al-kursi/part-09.webp','./','index.html','manifest.webmanifest','assets/css/main.css',
   'assets/js/app.js','assets/js/app.js?v=1.0.0.6','assets/js/progress.js','assets/js/hifz.js','assets/js/murajaah.js',
   'assets/js/arabic.js','assets/js/audio.js','assets/js/history.js','assets/js/parts.js','assets/fonts/Amiri-Regular.ttf',
@@ -30,6 +30,10 @@ CORE.push('assets/js/app.js?v=1.0.0.25','assets/js/study-cards.js?v=1.0.0.26',
 CORE.push('surahs/002-ayat-al-kursi/ayat-al-kursi-a4.pdf','surahs/002-ayat-al-kursi/','surahs/002-ayat-al-kursi/index.html','surahs/002-ayat-al-kursi/page.css?v=1.0.0.34','surahs/002-ayat-al-kursi/page.js?v=1.0.0.32','assets/images/ayat-al-kursi-landscape.svg','data/ayat-al-kursi-study.json');
 CORE.push('assets/images/ayat-al-kursi/sky-earth.webp','assets/images/ayat-al-kursi/permission.webp','assets/images/ayat-al-kursi/learning.webp');
 CORE.push('assets/js/app.js?v=1.0.0.33','topics/janaza/','topics/janaza/index.html','topics/janaza/page.css?v=1.0.0.34','assets/images/janaza/janaza-cover.webp','assets/images/janaza/plaque-khok.jpg','assets/images/janaza/plaque-prayer.jpg','assets/images/janaza/plaque-advice.jpg');
+// Yasin media stays lazy; visited WebP files enter the normal runtime cache.
+CORE.push('assets/js/app.js?v=1.0.0.35','assets/js/murajaah.js','surahs/036-yasin/','surahs/036-yasin/index.html',
+  'surahs/036-yasin/page.css?v=1.0.0.35','surahs/036-yasin/page.js?v=1.0.0.35',
+  'surahs/036-yasin/model.js?v=1.0.0.35','data/yasin-study.json?v=1.0.0.35');
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(path=>new URL(path,self.registration.scope).href))));
 });
