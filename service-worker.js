@@ -31,11 +31,11 @@ CORE.push('surahs/002-ayat-al-kursi/ayat-al-kursi-a4.pdf','surahs/002-ayat-al-ku
 CORE.push('assets/images/ayat-al-kursi/sky-earth.webp','assets/images/ayat-al-kursi/permission.webp','assets/images/ayat-al-kursi/learning.webp');
 CORE.push('assets/js/app.js?v=1.0.0.33','topics/janaza/','topics/janaza/index.html','topics/janaza/page.css?v=1.0.0.34','assets/images/janaza/janaza-cover.webp','assets/images/janaza/plaque-khok.jpg','assets/images/janaza/plaque-prayer.jpg','assets/images/janaza/plaque-advice.jpg');
 // Yasin media stays lazy; visited WebP files enter the normal runtime cache.
-CORE.push('assets/js/app.js?v=1.0.0.35','assets/js/murajaah.js','surahs/036-yasin/','surahs/036-yasin/index.html',
+CORE.push('assets/js/app.js?v=1.0.0.35','surahs/036-yasin/','surahs/036-yasin/index.html',
   'surahs/036-yasin/page.css?v=1.0.0.35','surahs/036-yasin/page.js?v=1.0.0.35',
   'surahs/036-yasin/model.js?v=1.0.0.35','data/yasin-study.json?v=1.0.0.35');
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE.map(path=>new URL(path,self.registration.scope).href))));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...new Set(CORE.map(path=>new URL(path,self.registration.scope).href))])));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('quran-hifz-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
