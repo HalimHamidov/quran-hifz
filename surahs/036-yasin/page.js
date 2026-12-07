@@ -1,3 +1,4 @@
+import {sceneHTML,stopScenes} from './scenes.js?v=1.0.0.36';
 import {KEY,dayKey,load,persist,freshState,verifyAyah,record,countRead} from '../../assets/js/progress.js';
 import {completeReview} from '../../assets/js/murajaah.js';
 import {splitBasmala} from '../../assets/js/arabic.js';
@@ -9,10 +10,10 @@ const link=(url,caption)=>`<a href="${esc(url)}" target="_blank" rel="noopener n
 const btn=(label,action,value='',attrs='')=>`<button type="button" data-action="${action}" data-value="${esc(value)}" ${attrs}>${esc(label)}</button>`;
 const json=async url=>{const r=await fetch(new URL(url,import.meta.url));if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
 const ar=(text,cls='')=>`<span lang="ar" dir="rtl" class="arabic ${cls}">${esc(text)}</span>`;
-const image=(p,cls='memory-image')=>`<img class="${cls}" src="../../assets/images/yasin/${String(p+1).padStart(2,'0')}.webp" width="720" height="408" loading="lazy" decoding="async" alt="${esc(PARTS[p][4])}">`;
 let texts,surahs,study,state,storageReady=true,active=1,scope=all,scopeLabel='Вся сура',revealed=false,quiz=[],turn=0,rangePractice=false;
 const audio=$('audio'), audioUI=$('player');
-let audioQueue=[],track=0,played=0;
+let audioQueue=[],track=0,played=0,partPlayback=false;
+let pictureStep=0;
 const posKey='quran-hifz:yasin-position:v1', themeKey='quran-hifz:yasin-theme:v1';
 function safeGet(k){try{return localStorage.getItem(k);}catch{return null;}}
 function notify(text,isError=false){$('message').textContent=text;$('message').classList.toggle('error',isError);}
@@ -47,7 +48,15 @@ function refresh(){
 }
 function drawStructure(){
  $('map').innerHTML=BLOCKS.map(([i,title,color],b)=>{const ps=PARTS.filter(p=>p[0]===b);return btn(i+' · '+title,'block',b,`style="--block:${color}" aria-controls="block-${b}" aria-expanded="false" title="Аяты ${tag(ps[0][1],ps.at(-1)[2])}"`);}).join('');
- $('blocks').innerHTML=BLOCKS.map(([i,title,color],b)=>{const ps=PARTS.map((p,index)=>[p,index]).filter(([p])=>p[0]===b);const a=ps[0][0][1],z=ps.at(-1)[0][2];return `<details class="panel block" id="block-${b}" style="--block:${color}"><summary>${i} · ${title} <small class="range-tag">· ${tag(a,z)}</small></summary><div class="actions">${btn('Слушать и повторять блок','play-block',b)}</div>${ps.map(([[,lo,hi,name,assoc],p])=>`<details class="part" id="part-${p}"><summary>${name} <small class="range-tag">· ${tag(lo,hi)} · <span data-part-count="${p}"></span></small></summary><div>${image(p)}<p class="muted">${esc(assoc)} · условная ассоциация</p><div class="actions">${btn('Учить часть','part',p)}${btn('Слушать часть','play-part',p)}${btn('Вспомнить по картинке','picture',p)}</div><div class="chips" aria-label="Аяты части">${range(lo,hi).map(n=>btn(verseLabel(n),'ayah',n)).join('')}</div></div></details>`).join('')}</details>`;}).join('');
+ $('blocks').innerHTML=BLOCKS.map(([i,title,color],b)=>{const ps=PARTS.map((p,index)=>[p,index]).filter(([p])=>p[0]===b);const a=ps[0][0][1],z=ps.at(-1)[0][2];return `<details class="panel block" id="block-${b}" style="--block:${color}"><summary>${i} · ${title} <small class="range-tag">· ${tag(a,z)}</small></summary><div class="actions">${btn('Слушать и повторять блок','play-block',b)}</div>${ps.map(([[,lo,hi,name,assoc],p])=>`<details class="part" id="part-${p}"><summary>${name} <small class="range-tag">· ${tag(lo,hi)} · <span data-part-count="${p}"></span></small></summary><div><div data-part-scene="${p}"></div><div class="actions">${btn('Учить часть','part',p)}${btn('Слушать часть','play-part',p)}${btn('Вспомнить по картинке','picture',p)}</div><div class="chips" aria-label="Аяты части">${range(lo,hi).map(n=>btn(verseLabel(n),'ayah',n)).join('')}</div></div></details>`).join('')}</details>`;}).join('');
+ for(const d of $('blocks').querySelectorAll('.part')) {
+  d.addEventListener('toggle',()=>{
+   const slot=d.querySelector('[data-part-scene]');
+   if(d.open&&!slot.firstElementChild)slot.innerHTML=sceneHTML('part',Number(slot.dataset.partScene)+1,d.id);
+   if(!d.open)stopScenes(d);
+  });
+ }
+ $('blocks').addEventListener('toggle',e=>{if(!e.target.open)stopScenes(e.target);},true);
  for(const d of $('blocks').querySelectorAll('.block'))d.addEventListener('toggle',()=>document.querySelector(`[aria-controls="${d.id}"]`)?.setAttribute('aria-expanded',String(d.open)));
  $('plan').innerHTML=PLAN.map(([a,b,title],i)=>`<li>${btn(title+' · '+tag(a,b),'plan',i,'aria-label="День '+(i+1)+': '+esc(title)+' · '+tag(a,b)+'"')}</li>`).join('');
 }
@@ -60,39 +69,89 @@ function focusCurrent(){
  $('practice').scrollIntoView({block:'start'});
  $('practice-title').tabIndex=-1;$('practice-title').focus({preventScroll:true});
 }
+function renderPicture(p) {
+ const [,lo,hi,title]=PARTS[p];
+ const following=p+1<PARTS.length;
+ $('current').innerHTML=sceneHTML('part',p+1,'recall')+
+  '<div id="picture-steps">'+
+  '<button type="button" data-action="picture-answer" hidden>Показать аяты</button>'+
+  '<div class="picture-answer" id="picture-answer" hidden></div></div>'+
+  '<div class="actions">'+btn('← Предыдущая сцена','scene-prev','',p===0?'disabled':'')+
+  btn('Следующая сцена →','scene-next','',following?'':'disabled')+'</div>';
+ if(pictureStep>0)$('picture-steps').querySelector('button').hidden=pictureStep>1;
+ if(pictureStep===2)showPictureAnswer(p);
+}
+function showPictureAnswer(p) {
+ const [,lo,hi,title]=PARTS[p];
+ pictureStep=2;
+ const answer=$('picture-answer');
+ $('picture-steps').querySelector('button').hidden=true;
+ answer.hidden=false;
+ answer.innerHTML='<h3 tabindex="-1">'+esc(title)+' · '+tag(lo,hi)+'</h3>'+
+  btn('Послушать аль-Хусари','picture-play',p,'class="primary"')+
+  '<ul>'+range(lo,hi).map(n=>{const a=at(n);return '<li><small>'+verseLabel(n)+'</small>'+
+   (a.basmala?ar(a.basmala,'basmala'):'')+ar(a.verse)+'</li>';}).join('')+'</ul>';
+}
+$('current').addEventListener('scenehint',()=>{
+ if($('mode').value!=='picture'||pictureStep!==0)return;
+ pictureStep=1;
+ $('picture-steps').querySelector('button').hidden=false;
+});
 function render(){
  const mode=$('mode').value,v=study.verses[active-1],p=partFor(active),[,,last,name]=PARTS[p];
+ stopScenes($('current'));
+ const picture=mode==='picture';
+ document.body.classList.toggle('picture-mode',picture);
+ $('range-summary').hidden=picture;
+ if(picture){
+  audioUI.hidden=!partPlayback;
+  renderPicture(p);
+  return;
+ }
  const show=mode==='study'||mode==='listen'||revealed;
+ prepareInlineAudio(show);
  const scopePos=scope.indexOf(active);
  $('range-summary').textContent=scopeLabel+' · '+(scopePos+1)+' из '+scope.length;
- const num=show||mode!=='picture'?verseLabel(active):'Вспомните аяты';
- const top=mode==='picture'?`<figure class="pic-drill">${image(p)}<figcaption>${revealed?esc(name):'Вспомните начало и порядок аятов по этой иллюстрации.'}</figcaption></figure>`:'';
+ const num=verseLabel(active);
+ const top=mode==='study'||mode==='listen'?sceneHTML('ayah',active,'active'):'';
  const base=at(active), text=show?`${base.basmala?ar(base.basmala,'basmala'):''}${ar(base.verse)}`:mode==='hint'?ar(hint(active)+' …'):'';
  const quizBody=mode==='sequence'?`<div><p>${active===83?'Сура завершена. После 36:83 следующего аята в ней нет.':'Как начинается следующий аят? Выберите правильное продолжение.'}</p><div class="actions">${quiz.map(n=>btn(optionHint(n),'guess',n,'dir="rtl" lang="ar"')).join('')}</div><p id="quiz-feedback" role="status"></p></div>`:'';
- const pictureText=mode==='picture'&&revealed?`<details open><summary>Все аяты этой части</summary>${range(PARTS[p][1],last).map(n=>`<p><small>${verseLabel(n)}</small> ${ar(at(n).verse)}</p>`).join('')}</details>`:'';
  $('current').innerHTML=top+`<article class="verse" id="ayah-${active}"><div class="verse-bar"><h3>${num}</h3><label class="check"><input id="learned" type="checkbox" ${learned(state,active)?'checked':''}> Выучено</label></div>
  ${text?`<p dir="rtl">${text}</p>`:''}${!show&&mode!=='sequence'?btn('Показать ответ','reveal'):''}${mode==='sequence'?'<p class="muted">Текущий аят:</p>'+ar(base.verse):''}
- ${quizBody}${pictureText}
+ ${quizBody}
  ${show?`<p class="translit"><small>Латинская транскрипция · учебная подсказка, не замена чтению с учителем</small><br>${esc(v.transliteration)}</p>${translations(v)}<div class="tafsir"><h4>Смысл аята · по тафсиру ас-Саади</h4><p>${esc(v.tafsir)}</p>${link('https://quran.ksu.edu.sa/tafseer/saadi/sura36-aya'+active+'.html','Тафсир к аяту')}</div>${wordContent(v)}`:''}
  <div class="actions">${btn('← Предыдущий','move',-1,scopePos<1?'disabled':'')}${btn('Слушать аят','play',active)}${btn('Отметить чтение','read',active)}${btn('Следующий →','move',1,scopePos>=scope.length-1?'disabled':'')}</div>
  ${rangePractice&&learned(state,active)?`<div class="actions"><p>Удалось вспомнить?</p>${btn('Вспомнил','grade','yes')}${btn('Нужно повторить','grade','no')}</div>`:''}</article>`;
 }
 function select(n,{scroll=false,quiet=false}={}){
- active=n;revealed=false;quiz=choices(n);savePosition();if(!quiet)notify('');render();if(scroll)focusCurrent();
+ active=n;revealed=false;pictureStep=0;quiz=choices(n);savePosition();if(!quiet)notify('');render();if(scroll)focusCurrent();
 }
 function stop(){
- turn++;audioQueue=[];audio.pause();audio.removeAttribute('src');audio.load();audioUI.hidden=true;$('audio-status').textContent='';
+ turn++;partPlayback=false;audioQueue=[];audio.pause();audio.removeAttribute('src');audio.load();audioUI.hidden=true;$('audio-status').textContent='';
 }
 function startScope(ns,label,{auto=false,mode=null,loop=false,review=false,start=ns[0]}={}){
  if(!ns.length)return;
- stop();scope=ns;scopeLabel=label;rangePractice=review;
+ stop();stopScenes($('blocks'));scope=ns;scopeLabel=label;rangePractice=review;
  if(mode)$('mode').value=mode;
  $('loop').checked=loop;if(auto)$('advance').checked=true;
  select(start,{scroll:true});if(auto)play(start);
 }
+function prepareInlineAudio(visible){
+ audioUI.hidden=!visible;
+ if(!visible)return;
+ const url=audioURL(active);
+ if(audio.src!==url){audio.src=url;$('audio-status').textContent='';}
+}
+function prepareQueue(n){
+ const pos=scope.indexOf(n);
+ audioQueue=$('advance').checked||$('loop').checked?scope.slice(Math.max(0,pos)):[n];
+ track=0;played=0;
+}
+audio.addEventListener('play',()=>{
+ if(!audioQueue.length){prepareQueue(active);updateAudioStatus(active);}
+});
 function play(n){
- const pos=scope.indexOf(n);audioQueue=$('advance').checked||$('loop').checked?scope.slice(Math.max(0,pos)):[n];
- track=0;played=0;switchTrack(n);audioUI.scrollIntoView({block:'nearest'});
+ partPlayback=false;prepareQueue(n);switchTrack(n);audioUI.scrollIntoView({block:'nearest'});
 }
 function updateAudioStatus(n){
  const repeats=Number($('repeats').value);
@@ -103,17 +162,23 @@ function runAudio(){
  audio.play().catch(()=>{if(token===turn)$('audio-status').textContent+=' · Если звук не начался, нажмите ▶ на плеере.';});
 }
 function switchTrack(n){
- if(active!==n)select(n,{quiet:true});
+ if(!partPlayback&&active!==n)select(n,{quiet:true});
  audioUI.hidden=false;audio.src=audioURL(n);updateAudioStatus(n);runAudio();
 }
-audio.addEventListener('error',()=>{if(!audioQueue.length)return;$('audio-status').innerHTML='Не удалось загрузить аудио. '+link(audioURL(audioQueue[track]),'Открыть запись на EveryAyah');});
+audio.addEventListener('error',()=>{
+ if(!audio.getAttribute('src'))return;
+ $('audio-status').innerHTML='Запись не загрузилась. '+btn('Повторить загрузку','audio-retry');
+});
 audio.addEventListener('ended',()=>{
  const n=audioQueue[track];if(!n)return;
  write(s=>{const r=record(s,key(n));r.listens=Math.min(1000000,r.listens+1);const day=dayKey();s.activity[day]=Math.min(1000000,(s.activity[day]||0)+1);});played++;
  if(played<Number($('repeats').value)){audio.currentTime=0;updateAudioStatus(n);runAudio();return;}
  played=0;
- if(track+1<audioQueue.length&&($('advance').checked||$('loop').checked)){switchTrack(audioQueue[++track]);return;}
- if($('loop').checked){audioQueue=[...scope];track=0;switchTrack(audioQueue[0]);return;}
+ if(track+1<audioQueue.length&&(partPlayback||$('advance').checked||$('loop').checked)){switchTrack(audioQueue[++track]);return;}
+ if(!partPlayback&&$('loop').checked){audioQueue=[...scope];track=0;switchTrack(audioQueue[0]);return;}
+ if(partPlayback){
+  track=0;played=0;audio.src=audioURL(audioQueue[0]);
+ }else{audioQueue=[];}
  $('audio-status').textContent='Прослушивание завершено.';
 });
 function move(delta){const next=scope[scope.indexOf(active)+delta];if(next){stop();select(next);const id=delta<0?-1:1;$('current').querySelector(`[data-action="move"][data-value="${id}"]:not(:disabled)`)?.focus();}}
@@ -121,6 +186,25 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-action]');if(!b||!state)return;
  const action=b.dataset.action,x=Number(b.dataset.value),part=PARTS[x];
  if(action==='block'){const d=$('block-'+x);d.open=true;d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true});return;}
+ if(action==='picture-answer'){
+  showPictureAnswer(partFor(active));$('picture-answer').querySelector('h3').focus();return;
+ }
+ if(action==='picture-play'){
+  const [,lo,hi]=PARTS[x];
+  partPlayback=true;audioQueue=range(lo,hi);track=0;played=0;
+  switchTrack(lo);audioUI.scrollIntoView({block:'nearest'});return;
+ }
+ if(action==='scene-prev'||action==='scene-next'){
+  const p=partFor(active)+(action==='scene-prev'?-1:1);
+  if(!PARTS[p])return;
+  const [,lo,hi,title]=PARTS[p];
+  startScope(range(lo,hi),title,{mode:'picture'});return;
+ }
+ if(action==='audio-retry'){
+  const n=audioQueue[track]||active;
+  if(!audioQueue.length)prepareQueue(n);
+  switchTrack(n);return;
+ }
  if(action==='part'||action==='play-part'||action==='picture'){
   const [,a,z,label]=part;
   startScope(range(a,z),label,{mode:action==='picture'?'picture':action==='play-part'?'listen':'study',auto:action==='play-part'});return;
@@ -149,7 +233,7 @@ $('current').addEventListener('change',e=>{
  write(s=>{if(checked){verifyAyah(s,key(n));const d=dayKey();s.activity[d]=Math.min(1000000,(s.activity[d]||0)+1);}
  else{const r=record(s,key(n));Object.assign(r,{learned:false,verifiedAt:null,due:null,interval:0});}});
 });
-$('mode').onchange=()=>{if(!state)return;stop();revealed=false;quiz=choices(active);notify('');render();};
+$('mode').onchange=()=>{if(!state)return;stop();stopScenes($('blocks'));revealed=false;pictureStep=0;quiz=choices(active);notify('');render();};
 $('resume').onclick=()=>{const n=Number(safeGet(posKey));startScope(all,'Вся сура',{start:n>=1&&n<=83?n:active,mode:'study'});};
 $('review').onclick=()=>startScope(all.filter(n=>learned(state,n)),'Все выученные аяты',{mode:'recall',review:true});
 window.addEventListener('storage',e=>{if(!state||e.key!==KEY)return;try{state=load(localStorage,surahs,texts);refresh();if($('learned'))$('learned').checked=learned(state,active);}catch{storageReady=false;}});
