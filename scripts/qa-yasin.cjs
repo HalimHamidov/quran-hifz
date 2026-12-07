@@ -83,6 +83,7 @@ const server=http.createServer(async(req,res)=>{
   await pg.locator('button[data-action=block][data-value="'+blk+'"]').click();
   if(!await part.evaluate(el=>el.open))await part.locator('summary').click();
   const tiles=part.locator('.ayah-collage button');
+  await tiles.first().waitFor({state:'attached'});
   const range=await tiles.evaluateAll(items=>items.map(b=>Number(b.dataset.value)));
   assert.ok(range.length>0);
   for(const n of range){
