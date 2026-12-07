@@ -18,12 +18,20 @@ export function stopScenes(root) {
   root.querySelectorAll('.hifz-scene').forEach(stopScene);
 }
 
+const escape = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function imagePath(kind, number) {
+  const folder = kind === 'part' ? '' : 'ayah/';
+  return '../../assets/images/yasin/' + folder + String(number).padStart(2, '0') + '.webp?v=36';
+}
+export function ayahTile(number) {
+  const description = escape(ayahScenes[number - 1][0]);
+  return `<button type="button" data-action="ayah" data-value="${number}" aria-label="Учить аят 36:${number}. ${description}">
+    <img width="360" height="180" src="${imagePath('ayah',number)}" alt="" loading="lazy" decoding="async">
+    <span>36:${number}</span></button>`;
+}
 export function sceneHTML(kind, number, id) {
   const [alt, question, x, y, motion] = (kind === 'part' ? partScenes : ayahScenes)[number - 1];
-  const folder = kind === 'part' ? '' : 'ayah/';
-  const path = '../../assets/images/yasin/' + folder + String(number).padStart(2, '0') + '.webp?v=36';
-  // Scene copy is curated local data and is inserted as plain text in attributes.
-  const escape = s => s.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const path = imagePath(kind,number);
   return `<figure class="hifz-scene" data-effect="${motion}">
     <div class="scene-frame"><img src="${path}" alt="${escape(alt)}" width="900" height="450" loading="lazy" decoding="async">
     <button class="scene-pin" type="button" style="left:${x}%;top:${y}%" data-scene-hint aria-label="Подсказка по детали кадра" aria-controls="${id}-hint" aria-expanded="false"><span aria-hidden="true"></span></button></div>

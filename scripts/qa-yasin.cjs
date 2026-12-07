@@ -53,5 +53,75 @@ const server=http.createServer(async(req,res)=>{
   console.log('PASS three pilot scenes, keyboard, themes, reduced motion, answers, mobile layout',width,colorScheme);
   await ctx.close();
  }
+
+ const ctx=await browser.newContext({viewport:{width:320,height:780},reducedMotion:'reduce',serviceWorkers:'block'});
+ const pg=await ctx.newPage(),errors=[];
+ pg.on('pageerror',e=>errors.push(String(e)));
+ const base='http://127.0.0.1:'+server.address().port+'/surahs/036-yasin/';
+ await pg.goto(base+'#ayah-33');
+ await pg.locator('#learned').waitFor();
+ const studied=await pg.locator('#current article [lang=ar]').first().textContent();
+ await pg.locator('#learned').check();
+ const saved=await pg.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+ await pg.reload();await pg.locator('#learned').waitFor();
+ assert.equal(await pg.locator('#learned').isChecked(),true);
+ assert.equal(await pg.locator('#current article [lang=ar]').first().textContent(),studied);
+ assert.equal(await pg.locator('#audio').getAttribute('preload'),'none');
+ assert.equal(await pg.locator('#audio').isVisible(),true);
+ const src=await pg.locator('#audio').getAttribute('src');assert.match(src,/Husary_128kbps\/036033\.mp3$/);
+ await pg.locator('[data-action=single-picture]').click();
+ await pg.locator('#current [data-scene-hint]').first().press('Enter');
+ await pg.locator('[data-action=picture-answer]').press('Enter');
+ assert.equal(await pg.locator('#picture-answer li').count(),1);
+ assert.equal(await pg.locator('#picture-answer [lang=ar]').textContent(),studied);
+ // Navigate to each ayah through its own thumbnail and decode the full card.
+ await pg.selectOption('#mode','study');
+ let total=0;
+ for(let p=0;p<17;p++){
+  const part=pg.locator('#part-'+p);
+  const blk=await part.evaluate(el=>el.closest('.block').id.slice(6));
+  await pg.locator('button[data-action=block][data-value="'+blk+'"]').click();
+  if(!await part.evaluate(el=>el.open))await part.locator('summary').click();
+  const tiles=part.locator('.ayah-collage button');
+  const range=await tiles.evaluateAll(items=>items.map(b=>Number(b.dataset.value)));
+  assert.ok(range.length>0);
+  for(const n of range){
+   await part.locator('.ayah-collage [data-value="'+n+'"]').click();
+   const im=pg.locator('#current .scene-frame img');
+   await im.scrollIntoViewIfNeeded();await im.evaluate(el=>el.decode());
+   assert.match(await im.getAttribute('src'),new RegExp('/ayah/'+String(n).padStart(2,'0')+'[.]webp'));
+   assert.equal(await pg.locator('#current article h3').textContent(),'36:'+n);
+   assert.equal(await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+   total++;
+  }
+ }
+ assert.equal(total,83);
+ assert.equal(await pg.locator('.scene-motion').count(),0);
+ await pg.goto(base+'#ayah-33');await pg.reload();await pg.locator('#learned').waitFor();
+ assert.equal(await pg.locator('#learned').isChecked(),true);
+ const persisted=await pg.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));
+ for(const [key,value] of Object.entries(saved)){if(!key.includes('position'))assert.equal(persisted[key],value);}
+ console.log('PASS 17 part collages, 83 unique ayah cards, blind single-ayah recall, original Arabic, existing local progress');
+ const pageUrl=pg.url();
+ const network=[];pg.on('response',r=>{if(r.url().includes('036033.mp3'))network.push(r.status())});
+ pg.on('requestfailed',r=>{if(r.url().includes('036033.mp3'))console.log('Audio network',r.failure()?.errorText)});
+ await pg.locator('#current [data-action=play]').click();
+ try{await pg.waitForFunction(()=>{const a=document.querySelector('audio');return a.readyState>=2&&a.currentTime>.25;},null,{timeout:35000});}
+ catch(e){console.log('Audio diagnostics',network,await pg.locator('#audio-status').textContent(),await pg.locator('audio').evaluate(a=>({src:a.currentSrc,error:a.error?.message})));throw e;}
+ assert.equal(pg.url(),pageUrl);
+ console.log('PASS original al-Husary MP3 decoded and played in place',network);
+ await pg.locator('#audio').evaluate(a=>a.pause());
+ await pg.locator('[data-action=quick-picture]').click();
+ await pg.locator('#current [data-scene-hint]').first().press('Enter');
+ await pg.locator('[data-action=picture-answer]').press('Enter');
+ await pg.locator('[data-action=picture-play]').click();
+ await pg.waitForFunction(()=>{const a=document.querySelector('audio');return a.currentTime>.25&&Number.isFinite(a.duration)});
+ await pg.locator('#audio').evaluate(a=>{a.currentTime=Math.max(0,a.duration-.12)});
+ await pg.waitForFunction(()=>{const a=document.querySelector('audio');return a.currentSrc.endsWith('036034.mp3')&&a.currentTime>.15},null,{timeout:35000});
+ assert.equal(pg.url(),pageUrl);
+ assert.equal(await pg.locator('#picture-answer li').count(),4);
+ console.log('PASS in-page part recitation advanced from 36:33 to 36:34 without losing the answer');
+ assert.deepEqual(errors,[]);
+ await ctx.close();
  }finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);process.exit(1);});

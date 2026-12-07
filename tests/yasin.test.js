@@ -40,3 +40,21 @@ test('shared spaced review intervals and overdue filters',()=>{
  for(const n of range(1,82)){const q=choices(n,()=>.5);assert.equal(new Set(q).size,3);assert.ok(q.includes(n+1));assert.ok(!q.includes(n));}
  assert.deepEqual(choices(83),[]);
 });
+
+test('all 100 visual cues have independent WebP files and an accessible recall question',async()=>{
+ const {partScenes,ayahScenes}=await import('../surahs/036-yasin/scene-data.js');
+ assert.equal(partScenes.length,17);
+ assert.equal(ayahScenes.length,83);
+ const images=new Set();
+ for(const [folder,scenes] of [['',partScenes],['ayah/',ayahScenes]]){
+  scenes.forEach(([description,question,x,y,movement],i)=>{
+   assert.ok(description.length>8&&question.endsWith('?'));
+   assert.ok(x>0&&x<100&&y>0&&y<100);
+   assert.ok(['boat','water','cloud','leaves','light'].includes(movement));
+   const b=read('assets/images/yasin/'+folder+String(i+1).padStart(2,'0')+'.webp');
+   assert.equal(b.toString('ascii',8,12),'WEBP');
+   images.add(b.toString('base64'));
+  });
+ }
+ assert.equal(images.size,100);
+});

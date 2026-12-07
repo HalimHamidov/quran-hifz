@@ -25,3 +25,10 @@ body.yasin{background:var(--paper);color:var(--ink);line-height:1.55}.yasin a{co
 .picture-answer li { list-style:none; padding:.5rem 0; border-bottom:1px solid var(--line); }
 .picture-answer ul { padding:0; }
 @media(prefers-reduced-motion:reduce){ .scene-motion { display:none; } .scene-tools [data-motion]{display:none;} }
+
+.ayah-collage { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr)); gap:8px; }
+.yasin .ayah-collage button { position:relative; padding:0; border:1px solid var(--line); overflow:hidden; background:var(--soft); }
+.yasin .ayah-collage img { border-radius:0; aspect-ratio:2/1; object-fit:cover; }
+.ayah-collage span { display:block; padding:.15rem .45rem; text-align:start; font-size:.85rem; font-variant-numeric:tabular-nums; }
+.yasin .scene-frame { box-shadow:inset 0 0 0 1px var(--line); }
+.picture-mode #practice { margin-top:.5rem; }
