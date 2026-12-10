@@ -1,4 +1,4 @@
-const CACHE = 'quran-hifz-shell-v38';
+const CACHE = 'quran-hifz-shell-v39';
 const CORE = ['assets/images/ayat-al-kursi/part-01.webp','assets/images/ayat-al-kursi/part-02.webp','assets/images/ayat-al-kursi/part-03-earth.webp','assets/images/ayat-al-kursi/part-04.webp','assets/images/ayat-al-kursi/part-05.webp','assets/images/ayat-al-kursi/part-06.webp','assets/images/ayat-al-kursi/part-07-symbol.webp','assets/images/ayat-al-kursi/part-08-preservation.webp','assets/images/ayat-al-kursi/part-09.webp','./','index.html','manifest.webmanifest','assets/css/main.css',
   'assets/js/app.js','assets/js/app.js?v=1.0.0.6','assets/js/progress.js','assets/js/hifz.js','assets/js/murajaah.js',
   'assets/js/arabic.js','assets/js/audio.js','assets/js/history.js','assets/js/parts.js','assets/fonts/Amiri-Regular.ttf',
