@@ -51,10 +51,10 @@ test('Both mentions of the matter have the same labelled example outside the pra
     const example = card.match(/<aside class="example"[^>]*>([\s\S]+?)<\/aside>/)[1];
     assert.match(example, /Пример · замените своим делом/);
     assert.match(example, /Мисол/);
-    assert.match(example, /<bdi lang="ar" dir="rtl">شِرَاءَ هَذَا الْبَيْتِ قُرْبَ الْمَسْجِدِ<\/bdi>/);
-    assert.match(example, /<span class="pron">/);
-    assert.match(example, /<span lang="ru">/);
-    assert.match(example, /<span lang="tg">/);
+    assert.match(example, /<bdi lang="ar" dir="rtl">شِرَاءَ هَذَا الْبَيْتِ بِقَرْضٍ عَقَارِيٍّ<\/bdi>/);
+    assert.ok(example.includes('<span class="pron">Шираа’а һааза-ль-байти биқардин ‘ақаариййин</span>'));
+    assert.ok(example.includes('<span lang="ru">Покупка этого дома в ипотеку</span>'));
+    assert.ok(example.includes('<span lang="tg">Харидани ин хона бо қарзи ипотекӣ</span>'));
     return example;
   });
   assert.equal(examples[0], examples[1]);
