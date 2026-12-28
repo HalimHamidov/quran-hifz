@@ -1,4 +1,4 @@
-const CACHE = 'quran-hifz-shell-v42';
+const CACHE = 'quran-hifz-shell-v43';
 const CORE = ['assets/images/ayat-al-kursi/part-01.webp','assets/images/ayat-al-kursi/part-02.webp','assets/images/ayat-al-kursi/part-03-earth.webp','assets/images/ayat-al-kursi/part-04.webp','assets/images/ayat-al-kursi/part-05.webp','assets/images/ayat-al-kursi/part-06.webp','assets/images/ayat-al-kursi/part-07-symbol.webp','assets/images/ayat-al-kursi/part-08-preservation.webp','assets/images/ayat-al-kursi/part-09.webp','./','index.html','manifest.webmanifest','assets/css/main.css',
   'assets/js/app.js','assets/js/app.js?v=1.0.0.6','assets/js/progress.js','assets/js/hifz.js','assets/js/murajaah.js',
   'assets/js/arabic.js','assets/js/audio.js','assets/js/history.js','assets/js/parts.js','assets/fonts/Amiri-Regular.ttf',
@@ -36,6 +36,9 @@ CORE.push('assets/js/app.js?v=1.0.0.35','surahs/036-yasin/','surahs/036-yasin/in
   'surahs/036-yasin/scenes.js?v=1.0.0.36','surahs/036-yasin/scene-data.js?v=1.0.0.36',
   'surahs/036-yasin/model.js?v=1.0.0.35','data/yasin-study.json?v=1.0.0.35');
 CORE.push('topics/','topics/index.html','topics/names/page.css');
+CORE.push('topics/istihara/','topics/istihara/index.html',
+  'topics/istihara/page.css?v=1.0.0.43','topics/istihara/page.js?v=1.0.0.43',
+  ...Array.from({length:18},(_,i)=>`assets/images/istihara/${String(i).padStart(2,'0')}.webp`));
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...new Set(CORE.map(path=>new URL(path,self.registration.scope).href))])));
 });
