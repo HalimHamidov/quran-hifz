@@ -19,11 +19,36 @@
   for (const template of cards[0].querySelectorAll('.words p')) {
     const selector = template.lang ? 'p[lang="' + template.lang + '"]' : 'p.pron';
     const paragraph = template.cloneNode(false);
-    paragraph.textContent = chapters.map(group => [...group.querySelectorAll(selector)]
-      .map(line => line.textContent.replace(/…$/, '')).join(' ')
-    ).join(template.lang === 'ar' ? ' ' : '\n\n');
+    const key = template.lang || 'pron';
+    chapters.forEach((group, groupIndex) => {
+      if (groupIndex) paragraph.append(key === 'ar' ? ' ' : '\n\n');
+      group.querySelectorAll(selector).forEach((line, lineIndex) => {
+        if (lineIndex) paragraph.append(' ');
+        paragraph.append(line.textContent.replace(/…$/, ''));
+        const example = line.parentElement.querySelector('.example');
+        if (!example) return;
+        const sample = example.querySelector({
+          ar: 'bdi', ru: 'span[lang="ru"]', tg: 'span[lang="tg"]', pron: '.pron'
+        }[key]);
+        const insert = document.createElement('mark');
+        insert.className = 'inline-example';
+        const badge = document.createElement('small');
+        badge.lang = key === 'tg' ? 'tg' : 'ru';
+        badge.dir = 'ltr';
+        badge.textContent = key === 'tg' ? 'Мисол' : 'Пример';
+        insert.append(badge, ' ', sample.textContent.toLowerCase());
+        paragraph.append(insert);
+      });
+    });
     whole.append(paragraph);
   }
+
+  const includeExample = document.querySelector('#include-example');
+  function syncExample() {
+    whole.classList.toggle('plain', !includeExample.checked);
+  }
+  includeExample.addEventListener('change', syncExample);
+  syncExample();
 
   function setLanguage(lang) {
     study.dataset.language = lang;
@@ -58,6 +83,10 @@
     practice.hidden = mode !== 'recall';
     whole.hidden = mode !== 'whole';
     if (!practice.hidden) showCard(current);
+  }
+
+  for (const link of document.querySelectorAll('.cover a[href^="#phrase-"]')) {
+    link.addEventListener('click', () => setMode('list'));
   }
 
   cards.forEach((_, i) => number.add(new Option(String(i + 1), String(i))));

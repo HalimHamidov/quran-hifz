@@ -69,7 +69,24 @@ bdi[lang=ar] { font-size:1.55em; line-height:1.2 }
 .arabic { font-size:clamp(2rem,4.05vw,2.65rem); line-height:1.9; color:#0b392f; text-align:right; text-wrap:balance }
 p.pron:not(.note) { color:var(--leaf); font-size:1.02rem; margin:.55rem 0; overflow-wrap:anywhere }
 .meaning { border-top:1px solid #ede5d4; padding-top:.85rem; margin-top:.7rem; font:normal 1.3rem/1.47 var(--serif); text-wrap:pretty }
-aside { color:#7d581d; font-size:.92rem; margin-top:.5rem; font-weight:600 }
+.cover a { color:#ffe5a9 }
+[data-language=ru] :is(.example,.example-help) [lang=tg],
+[data-language=tg] :is(.example,.example-help) [lang=ru],
+.plain .inline-example,.plain .example-help { display:none }
+.example,.inline-example { color:#563a12; background:#fff1cd; border:1px solid #e4c579 }
+.example { display:grid; gap:.35rem; padding:.9rem 1.05rem; margin-top:1rem; border-inline-start:4px solid #b48226; border-radius:.65rem }
+.example strong { font-size:.84rem; color:#784c04; line-height:1.35 }
+.example bdi { font-size:clamp(1.8rem,3.6vw,2.22rem); line-height:1.8; text-align:right }
+.example span[lang] { font:1.18rem/1.4 var(--serif) }
+.example .pron { font-size:.94rem; overflow-wrap:anywhere }
+.example-switch { display:flex; gap:.55rem; align-items:center; width:fit-content; margin-bottom:.75rem; font-weight:600; color:var(--jade); cursor:pointer }
+.example-switch input { margin:0; height:1.1rem; width:1.1rem; accent-color:var(--jade) }
+.example-help { font-size:.95rem; margin-bottom:1.2rem; color:var(--muted) }
+.inline-example { margin-inline-start:.25em; padding:.04em .3em; border-radius:.3em; -webkit-box-decoration-break:clone; box-decoration-break:clone }
+.inline-example small { display:inline-block; vertical-align:middle; font:700 .78rem/1.4 system-ui,sans-serif; color:#714609; text-transform:uppercase; letter-spacing:.04em }
+#whole .arabic .inline-example { font-size:.86em }
+#whole .meaning:has(.inline-example) { line-height:1.75 }
+@media print { .example-switch { display:none } }
 #whole { margin:1.5rem 0; padding:clamp(1rem,4vw,3rem) }
 #whole .arabic { text-wrap:wrap }
 #whole .meaning,#whole .pron { white-space:pre-line }

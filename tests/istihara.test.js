@@ -42,3 +42,21 @@ test('All 17 scenes and the cover are distinct, linked and included in the offli
     assert.ok(core.includes('topics/istihara/' + path[1]));
   }
 });
+
+test('Both mentions of the matter have the same labelled example outside the prayer', () => {
+  const slots = cards.filter(([, , card]) => card.includes('class="example"'));
+  assert.deepEqual(slots.map(([, id]) => id), ['7', '12']);
+  const examples = slots.map(([, , card]) => {
+    assert.match(card, /هَذَا الأَمْرَ<\/p>/);
+    const example = card.match(/<aside class="example"[^>]*>([\s\S]+?)<\/aside>/)[1];
+    assert.match(example, /Пример · замените своим делом/);
+    assert.match(example, /Мисол/);
+    assert.match(example, /<bdi lang="ar" dir="rtl">شِرَاءَ هَذَا الْبَيْتِ قُرْبَ الْمَسْجِدِ<\/bdi>/);
+    assert.match(example, /<span class="pron">/);
+    assert.match(example, /<span lang="ru">/);
+    assert.match(example, /<span lang="tg">/);
+    return example;
+  });
+  assert.equal(examples[0], examples[1]);
+  assert.ok(html.includes('id="include-example" checked'));
+});
